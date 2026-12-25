@@ -14,3 +14,4 @@ jobs:
       - run: pip install numpy scipy mpmath
       - run: python tests/test_agreement.py
       - run: python tests/test_qe_error.py
+      - run: python tests/test_paper_tables.py

@@ -23,7 +23,7 @@ installs everything (numpy, scipy, mpmath, matplotlib, jupyter). The scripts nee
 | `qssa.py` | steady-state approximation, SSA (solve `N·v = 0` algebraically) | numpy, scipy |
 | `gillespie.py` | stochastic simulation (Gillespie Monte Carlo) on a finite site ensemble; the default scan takes about 5 min | numpy |
 | `transient.py` | potentiostatic current transient `i(t)` after a potential step (companion to `numerical.py`) | numpy, scipy |
-| `qe_error.py` | quasi-equilibrium levels (QE, QE′, QE″) for chosen slow steps, their error versus the SSA, and its attribution: the four-term breakdown for serial cycles and the integrated degree of rate control for any mechanism | numpy, scipy, mpmath |
+| `qe_error.py` | quasi-equilibrium levels (fQE, pQE, gQE) for chosen slow steps, their error versus the SSA, and its attribution: the four-term breakdown for serial cycles and the integrated degree of rate control for any mechanism | numpy, scipy, mpmath |
 
 `io_plot.py` is a shared helper (imported by the scripts) that writes the
 CSV and draws the plots; it is not run directly. Run the scripts from the
@@ -35,14 +35,14 @@ versus time after a step to a fixed overpotential, sampled over whatever window
 and resolution you choose.
 
 `qe_error.py` takes the same `MECHANISM` block plus `SLOW_STEPS`, the slow steps
-of a quasi-equilibrium treatment. QE″ needs one slow step per independent route
+of a quasi-equilibrium treatment. gQE needs one slow step per independent route
 and equilibrates the others; the script refuses sets that cannot work (the wrong
 number of slow steps, or equilibrated steps that close a loop). For each
 overpotential it prints the SSA current and degree of rate control of every
 step, the current of each QE level and its error `log10(j_level/j_SSA)` in
 decades, and where the error comes from. For a serial cycle with one slow step
 the errors split exactly into rate-control, reverse-rate, downstream and
-fixed-coverage terms. For any mechanism the QE″ error equals the degree of rate
+fixed-coverage terms. For any mechanism the gQE error equals the degree of rate
 control of the equilibrated steps integrated along the path that speeds them up
 at fixed equilibrium constants; the total is exact, while its split among the
 steps depends on that path.
@@ -60,17 +60,17 @@ Each script has two output controls in its config block:
 
 ## Tutorials
 
-The `tutorials/` folder contains one Jupyter notebook per reaction in the main text,
+The `tutorials/` folder contains one Jupyter notebook per reaction in the paper,
 each walking through all of the methods on that reaction's mechanism and then
 rebuilding the paper's designed rate-limiting-step cases:
 
 | notebook | reaction |
 |---|---|
-| `01_HER.ipynb` | acid HER (Volmer–Heyrovsky–Tafel) |
-| `02_HOR.ipynb` | HOR (anodic branch of the same mechanism) |
-| `03_ORR.ipynb` | acid associative 4-e⁻ ORR (5 steps) |
-| `04_OER.ipynb` | alkaline associative 4-e⁻ OER (5 steps) |
-| `06_qe_error.ipynb` | quasi-equilibrium levels and their error versus the SSA (serial OER, branched 2e⁻/4e⁻ ORR) |
+| `01_HER.ipynb` | acid HER (Volmer–Heyrovsky–Tafel); Figure 3, Table S1 |
+| `02_HOR.ipynb` | HOR (anodic branch of the same mechanism); Figure 5, Table S3 |
+| `03_ORR.ipynb` | serial acid associative 4-e⁻ ORR (5 steps); Figure S3, Table S5 |
+| `04_OER.ipynb` | alkaline associative 4-e⁻ OER (5 steps); Figure 1, Table S7 |
+| `06_qe_error.ipynb` | quasi-equilibrium levels and their error versus the SSA (serial OER, branched 2e⁻/4e⁻ ORR of Figure 6, Table S4) |
 
 `05_customize_scripts.ipynb` shows how to express any mechanism as the block the standalone scripts read, so you can run your own reaction. `06_qe_error.ipynb` runs `qe_error.py` on the OER and the branched ORR.
 
