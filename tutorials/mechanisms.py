@@ -3,13 +3,12 @@ mechanisms.py -- the four reaction mechanisms of the accompanying paper,
 expressed as core.Mechanism objects, together with the paper's designed
 rate-limiting-step (RLS) cases.
 
-Every case is built the same way ("delta convention"): the designated RLS gets a
-slow forward rate constant (delta = 1e-3) while the other steps stay fast, and
-the reverse rate constants are chosen so the product of the equilibrium
-constants over the cycle is exactly 1 -- i.e. all cases of a reaction share the
-same equilibrium potential and differ ONLY in which step is kinetically
-limiting. That is what makes the comparison meaningful: any difference between
-the cases is kinetic, not thermodynamic.
+In every case the designated RLS is slow relative to the other steps, and the
+reverse rate constants are chosen so the product of the equilibrium constants
+over each route is exactly 1, i.e. all cases of a reaction share the same
+overall equilibrium potential. The binding of the intermediates (the individual
+K_i) differs between cases, as listed in the SI tables, and it matters: the
+Tafel slope depends on the coverage as well as on the RLS.
 
 Reactions
     HER  acid Volmer-Heyrovsky-Tafel      (cathodic, eta < 0)   2 species
@@ -70,15 +69,16 @@ def her_mechanism(k1, km1, k2, km2, k3, km3):
         ])
 
 
-# The paper's canonical HER cases (kinetics.py CASES): each RLS forward = delta,
-# non-RLS backwards fixed by K1*K2 = 1 and K1^2*K3 = 1.
+# The paper's HER cases (main-text Figure 3, Table S1). The reverse constants
+# satisfy K1*K2 = 1 and K1^2*K3 = 1.
 HER_CASES = {
-    "Volmer":    dict(k1=1e-3, km1=1.0,       k2=1.0,  km2=1e-3,     k3=1.0,  km3=1e-6),
-    "Heyrovsky": dict(k1=1.0,  km1=1e-3,      k2=1e-3, km2=1.0,      k3=1.0,  km3=1e6),
-    "Tafel":     dict(k1=1.0,  km1=10**-1.5,  k2=1.0,  km2=10**1.5,  k3=1e-3, km3=1.0),
+    "Volmer":    dict(k1=1e-3, km1=1.0,       k2=1.0,  km2=1e-3,          k3=1.0,  km3=1e-6),
+    "Heyrovsky": dict(k1=1.0,  km1=1e2,       k2=1e-3, km2=1e-5,          k3=1e-6, km3=1e-10),
+    "Tafel":     dict(k1=1.0,  km1=1e2,       k2=1e-8, km2=1e-10,         k3=1e-4, km3=1e-8),
+    "Mixed":     dict(k1=1.0,  km1=10**-1.5,  k2=3.0,  km2=3 * 10**1.5,   k3=1e-3, km3=1.0),
 }
 
-# The paper's HOR cases (fig3, CASES_HOR): tuned so each named step controls the
+# The paper's HOR cases (main-text Figure 5, Table S3): tuned so each named step controls the
 # ANODIC branch; "Parallel" has Heyrovsky, Tafel, and Volmer co-controlling.
 HOR_CASES = {
     "Volmer":    dict(k1=1e-6, km1=1e-3, k2=1e3,  km2=1.0,   k3=1e-6, km3=1e-12),
@@ -92,21 +92,22 @@ HOR_ETAS = np.linspace(+0.01, +0.60, 120)   # anodic scan (same mechanism)
 
 
 # ================================== ORR ======================================
-# Acid associative 4-electron ORR (5 steps, cathodic forward; fig4):
+# Acid associative 4-electron ORR (5 steps, cathodic forward;
+# serial model of Figure S3, Table S5; steps named as in the SI):
 #   1 ChemAds:  M    + O2            <->  MOO             (chemical)
-#   2 PCET1:    MOO  + H3O+ + e-     <->  MOOH  (+ H2O)
-#   3 PCET2:    MOOH + H3O+ + e-     <->  MO    (+ 2 H2O)
-#   4 PCET3:    MO   + H3O+ + e-     <->  MOH   (+ H2O)
-#   5 PCET4:    MOH  + H3O+ + e-     <->  M     (+ 2 H2O)
+#   2 ET1:    MOO  + H3O+ + e-     <->  MOOH  (+ H2O)
+#   3 ET2:    MOOH + H3O+ + e-     <->  MO    (+ 2 H2O)
+#   4 ET3:    MO   + H3O+ + e-     <->  MOH   (+ H2O)
+#   5 ET4:    MOH  + H3O+ + e-     <->  M     (+ 2 H2O)
 # Overall O2 + 4 H3O+ + 4 e- <-> 6 H2O. Cardinal slopes near onset (beta = 0.5,
-# unsaturated RLS reactant): ChemAds -> saturating, PCET1 -> 118, PCET2 -> 39,
-# PCET3 -> 24, PCET4 -> 17 mV/dec.
+# unsaturated RLS reactant): ChemAds -> saturating, ET1 -> 118, ET2 -> 39,
+# ET3 -> 24, ET4 -> 17 mV/dec.
 
 ORR_SPECIES = ["M", "MOO", "MOOH", "MO", "MOH"]
-_ORR_STEPS = [("M", "MOO", 0, "ChemAds"), ("MOO", "MOOH", 1, "PCET1"),
-              ("MOOH", "MO", 1, "PCET2"), ("MO", "MOH", 1, "PCET3"),
-              ("MOH", "M", 1, "PCET4")]
-ORR_CASE_NAMES = ("ChemAds", "PCET1", "PCET2", "PCET3", "PCET4")
+_ORR_STEPS = [("M", "MOO", 0, "ChemAds"), ("MOO", "MOOH", 1, "ET1"),
+              ("MOOH", "MO", 1, "ET2"), ("MO", "MOH", 1, "ET3"),
+              ("MOH", "M", 1, "ET4")]
+ORR_CASE_NAMES = ("ChemAds", "ET1", "ET2", "ET3", "ET4")
 
 
 def orr_mechanism(kf, kb):
@@ -122,7 +123,7 @@ def orr_mechanism(kf, kb):
 
 
 def orr_case(rls, k_up=0.01, fast=1e5, delta=DELTA):
-    """The paper's fig4 "fixed-RLS" ORR case for `rls`.
+    """The paper's serial-ORR case (Figure S3, Table S5) for `rls`.
 
     Cardinal landscape: steps upstream of the RLS are uphill (K = k_up) so the
     RLS reactant stays unsaturated near onset; downstream steps absorb the
@@ -154,15 +155,17 @@ ORR_ETAS = np.linspace(-0.004, -0.55, 200)
 
 
 # ================================== OER ======================================
-# Alkaline associative 4-electron OER (5 steps, anodic forward; fig6):
+# Alkaline associative 4-electron OER (5 steps, anodic forward;
+# main-text Figure 1, Table S7):
 #   1 ET1:     M    + OH-  <->  MOH  + e-
 #   2 ET2:     MOH  + OH-  <->  MO   + H2O + e-
 #   3 ET3:     MO   + OH-  <->  MOOH + e-
 #   4 ChemPT:  MOOH + OH-  <->  MOO- + H2O          (chemical)
 #   5 ET4:     MOO-        <->  M    + O2 + e-
 # Overall 4 OH- <-> O2 + 2 H2O + 4 e-. Cardinal slopes near onset:
-# ET1 -> 118, ET2 -> 39, ET3 -> 24, ChemPT -> saturating, ET4 -> 17 mV/dec;
-# all collapse to 118 once the RLS reactant saturates (the Mefford degeneracy).
+# ET1 -> 118, ET2 -> 39, ET3 -> 24, ChemPT -> 20, ET4 -> 17 mV/dec.
+# The ET cases move toward 118 once the RLS reactant saturates; the ChemPT case
+# diverges, and at high overpotential ChemPT limits every case.
 
 OER_SPECIES = ["M", "MOH", "MO", "MOOH", "MOOm"]
 _OER_STEPS = [("M", "MOH", 1, "ET1"), ("MOH", "MO", 1, "ET2"),
@@ -170,8 +173,7 @@ _OER_STEPS = [("M", "MOH", 1, "ET1"), ("MOH", "MO", 1, "ET2"),
               ("MOOm", "M", 1, "ET4")]
 OER_CASE_NAMES = ("ET1", "ET2", "ET3", "ChemPT", "ET4")
 
-# The paper's fig6 cardinal landscapes (kinetics_oer_alkaline
-# CARDINAL_LANDSCAPES_5): per-step K_i with prod(K_i) = 1, upstream steps
+# The paper's OER landscapes (Table S7): per-step K_i with prod(K_i) = 1, upstream steps
 # uphill (K = 0.01) so each RLS reactant stays unsaturated into the anodic
 # window.
 _K_UP = 0.01
@@ -193,7 +195,7 @@ def oer_mechanism(kf, kb):
 
 
 def oer_case(rls, delta=DELTA):
-    """The paper's fig6 cardinal OER case for `rls`: RLS forward = delta, other
+    """The paper's OER case (Figure 1, Table S7) for `rls`: RLS forward = delta, other
     forwards = 1, backwards from the OER_LANDSCAPES equilibrium constants."""
     idx = OER_CASE_NAMES.index(rls) + 1
     Ks = OER_LANDSCAPES[rls]
@@ -206,7 +208,7 @@ OER_ETAS = np.linspace(0.004, 0.55, 200)
 
 
 # ============================= branched ORR ==================================
-# Branched 2e-/4e- ORR (cathodic forward; main-text Figure 6):
+# Branched 2e-/4e- ORR (cathodic forward; main-text Figure 6, Table S4):
 #   PCET1:  *    + O2 + H+ + e-  <->  OOH*
 #   PCET2:  OOH* + H+ + e-       <->  *  + H2O2     (2e- exit)
 #   PCET3:  OOH* + H+ + e-       <->  O* + H2O      (4e- exit)

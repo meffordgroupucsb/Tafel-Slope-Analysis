@@ -3,8 +3,8 @@
 (i)   SSA in qe_error.py reproduces qssa.py on the default HER mechanism;
 (ii)  finite-difference and implicit DRC agree and sum to one;
 (iii) the serial four-term breakdown sums to each level's error (1e-10);
-(iv)  the QE'' error equals the integrated rate control (path integral);
-(v)   QE' equals classical QE when the RLS is the first step;
+(iv)  the gQE error equals the integrated rate control (path integral);
+(v)   pQE equals fQE when the RLS is the first step;
 (vi)  inconsistent slow-step sets are refused;
 (vii) reference numbers: OER ET4 budget and branched-ORR current ratios.
 
@@ -58,15 +58,15 @@ for rls in M.OER_CASE_NAMES:
     for eta in (0.05, 0.25, 0.45):
         r = E.analyze(net, eta, [rls], path=False)
         L = r["serial"]
-        e1 = abs(L["rate_control"] - r["err_qepp"])
-        e2 = abs(L["rate_control"] + L["reverse"] + L["downstream"] - r["err_qep"])
-        e3 = abs(L["rate_control"] + L["reverse"] + L["downstream"] + L["coverage"] - r["err_qe"])
-        check(f"OER {rls} eta={eta}: breakdown sums to QE'', QE', QE errors  (max {max(e1, e2, e3):.1e})",
+        e1 = abs(L["rate_control"] - r["err_gqe"])
+        e2 = abs(L["rate_control"] + L["reverse"] + L["downstream"] - r["err_pqe"])
+        e3 = abs(L["rate_control"] + L["reverse"] + L["downstream"] + L["coverage"] - r["err_fqe"])
+        check(f"OER {rls} eta={eta}: breakdown sums to gQE, pQE, fQE errors  (max {max(e1, e2, e3):.1e})",
               max(e1, e2, e3) < 1e-10)
-        check(f"OER {rls} eta={eta}: X_s = r/r_QE'' equals the DRC  "
+        check(f"OER {rls} eta={eta}: X_s = r/r_gQE equals the DRC  "
               f"({L['X_s']:.10f} vs {r['X'][rls]:.10f})", abs(L["X_s"] - r["X"][rls]) < 1e-9)
 
-# (iv) path integral == QE'' error (serial and branched)
+# (iv) path integral == gQE error (serial and branched)
 cases = [(M.oer_case("ET4"), ["ET4"], 0.4), (M.oer_case("ET3"), ["ET3"], 0.2)]
 orr = M.orr_branched_mechanism()
 cases += [(orr, s, eta) for s in (["PCET2", "PCET3"], ["PCET1", "PCET2"], ["PCET1", "PCET3"])
@@ -76,15 +76,15 @@ for mech, slow, eta in cases:
     net = E.Network(mech)
     r = E.analyze(net, eta, slow)
     P = r["path"]
-    check(f"path integral == QE'' error  {slow} eta={eta}  ({P['total']:.6f} vs {r['err_qepp']:.6f})",
-          P["ok"] and abs(P["total"] - r["err_qepp"]) < 1e-8)
+    check(f"path integral == gQE error  {slow} eta={eta}  ({P['total']:.6f} vs {r['err_gqe']:.6f})",
+          P["ok"] and abs(P["total"] - r["err_gqe"]) < 1e-8)
 
-# (v) QE' == classical QE when the RLS is the first step
+# (v) pQE == fQE when the RLS is the first step
 net = E.Network(M.oer_case("ET1"))
 for eta in (0.1, 0.3):
     r = E.analyze(net, eta, ["ET1"], path=False)
-    check(f"QE' == QE for first-step RLS at eta={eta}  ({r['j_qep']:.6e} vs {r['j_qe']:.6e})",
-          abs(r["j_qep"] - r["j_qe"]) <= 1e-12 * abs(r["j_qe"]))
+    check(f"pQE == fQE for first-step RLS at eta={eta}  ({r['j_pqe']:.6e} vs {r['j_fqe']:.6e})",
+          abs(r["j_pqe"] - r["j_fqe"]) <= 1e-12 * abs(r["j_fqe"]))
 
 # (vi) inconsistent slow-step sets are refused
 net = E.Network(orr)
@@ -97,16 +97,22 @@ for bad, why in ((["PCET3", "PCET4"], "loop"), (["PCET4", "PCET5"], "loop"),
         check(f"refuses {bad} ({why}): {str(e)[:70]}...", why in str(e))
 
 # (vii) reference numbers
-#  OER ET4 at eta = 0.4 V: qepp_oer.budget gives QE'' 0.0102231 and QE 2.0145520 decades
-#  (its F, R constants differ slightly, hence the 1e-5 tolerance).
+#  OER ET4 at eta = 0.4 V: gQE 0.0102231 and fQE 2.0145520 decades (computed with
+#  slightly different F and R, hence the 1e-5 tolerance).
 r = E.analyze(E.Network(M.oer_case("ET4")), 0.4, ["ET4"], path=False)
-check(f"OER ET4 budget at 0.4 V  (QE'' {r['err_qepp']:.7f}, QE {r['err_qe']:.7f})",
-      abs(r["err_qepp"] - 0.0102231) < 1e-5 and abs(r["err_qe"] - 2.0145520) < 1e-5)
-#  Branched ORR at eta = -0.93 V: QE''/SSA = 4/3 for {PCET1, PCET2}, 2/3 for {PCET1, PCET3}.
+check(f"OER ET4 budget at 0.4 V  (gQE {r['err_gqe']:.7f}, fQE {r['err_fqe']:.7f})",
+      abs(r["err_gqe"] - 0.0102231) < 1e-5 and abs(r["err_fqe"] - 2.0145520) < 1e-5)
+#  Branched ORR at eta = -0.93 V: gQE/SSA = 4/3 for {PCET1, PCET2}, 2/3 for {PCET1, PCET3}.
 for slow, ref in ((["PCET1", "PCET2"], 4 / 3), (["PCET1", "PCET3"], 2 / 3)):
     r = E.analyze(net, -0.93, slow, path=False)
-    ratio = 10 ** r["err_qepp"]
-    check(f"ORR {slow} j_QE''/j_SSA at -0.93 V = {ratio:.6f} (ref {ref:.6f})", abs(ratio - ref) < 1e-4)
+    ratio = 10 ** r["err_gqe"]
+    check(f"ORR {slow} j_gQE/j_SSA at -0.93 V = {ratio:.6f} (ref {ref:.6f})", abs(ratio - ref) < 1e-4)
+
+#  Branched ORR, rate control of the O2 consumption rate (paper: 0.48, 0.48 at -0.43 V; 0.99 at -0.63 V).
+for eta, ref in ((-0.43, (0.04, 0.48, 0.48)), (-0.63, (0.99, 0.01, 0.01))):
+    X = E.drc_fd(net, eta, weights=[1, 0, 0, 0, 0])
+    check(f"ORR O2-rate DRC at {eta} V  ({', '.join(f'{x:.3f}' for x in X[:3])})",
+          max(abs(a - b) for a, b in zip(X, ref)) < 0.01 and abs(sum(X) - 1) < 1e-10)
 
 print(f"\n{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)
